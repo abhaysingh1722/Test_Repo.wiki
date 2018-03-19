@@ -46,49 +46,18 @@ _**General Notes:**_
    git checkout v0.1.9
    ```
 * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/build/build-image/Dockerfile`
+
    ```diff
-	@@ -12,16 +12,23 @@
-	
-		# See the License for the specific language governing permissions and
-		# limitations under the License.
-
-	-	FROM golang:GO_VERSION
-	+	FROM s390x/golang:GO_VERSION
-
-		# Install dep as root
-	-	ENV DEP_VERSION=v0.4.1
-	-	RUN curl -sSL -o /usr/local/bin/dep https://github.com/golang/dep/releases/download/$DEP_VERSION/dep-linux-amd64 && \
-	-	    chmod +x /usr/local/bin/dep
-	+	RUN go get -u -v github.com/golang/dep/cmd/dep && \
-	+	       ln -s /go/bin/dep /usr/local/bin/dep
-
-		# Install etcd
-	-	RUN curl -sSL https://github.com/coreos/etcd/releases/download/v3.1.10/etcd-v3.1.10-linux-amd64.tar.gz \
-	-	    | tar -vxz -C /usr/local/bin --strip=1 etcd-v3.1.10-linux-amd64/etcd
-	+	ENV ETCD_DATA_DIR=/data ETCD_UNSUPPORTED_ARCH=s390x
-	+	RUN mkdir -p /src/github.com/coreos \
-	+	    && cd /src/github.com/coreos \
-	+	    && rm -rf etcd \
-	+	    && git clone https://github.com/coreos/etcd \
-	+	    && cd etcd \
-	+	    && git checkout v3.2.7 \
-	+	    && mkdir -p /data \
-	+	    && ./build \
-	+	    && cd bin && cp -rf etcd etcdctl /usr/bin/
-
-		# Install the golint, use this to check our source for niceness
-		RUN go get -u github.com/golang/lint/golint
-		 
-	@@ -32,7 +39,7 @@ ENV PATH=$PATH:/vlinker/bin
-		# Install the azure client, used to publish svcat binaries
-		ENV AZCLI_VERSION=2.0.25
-	-	RUN apt-get update && apt-get install -y python-pip && \
-	+	RUN apt-get update && apt-get install -y python-pip libpq-dev python-dev libxml2-dev libxslt1-dev libldap2-dev libsasl2-dev libffi-dev libssl-dev && \
-			rm -rf /var/lib/apt/lists/*
-		RUN pip install --disable-pip-version-check --no-cache-dir --upgrade cryptography azure-cli==${AZCLI_VERSION}
-
-
-
+   @@ -248,7 +251,7 @@ test-unit-native: check-go
+   
+    test-unit: .init build
+           @echo Running tests:
+   -       $(DOCKER_CMD) go test -race $(UNIT_TEST_FLAGS) \
+   +       $(DOCKER_CMD) go test  $(UNIT_TEST_FLAGS) \
+             $(addprefix $(SC_PKG)/,$(TEST_DIRS)) $(UNIT_TEST_LOG_FLAGS)
+   
+   
+    test-integration: .init $(scBuildImageTarget) build
    ```
 
 * Build service-catalog
