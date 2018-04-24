@@ -43,37 +43,77 @@ _**General Notes:**_
    cd $GOPATH/src/github.com/kubernetes-incubator
    git clone https://github.com/kubernetes-incubator/service-catalog.git
    cd service-catalog
-   git checkout v0.1.9
+   git checkout v0.1.14
    ```
 * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/build/build-image/Dockerfile`
 
    ```diff
-   @@ -248,7 +251,7 @@ test-unit-native: check-go
-   
-    test-unit: .init build
-           @echo Running tests:
-   -       $(DOCKER_CMD) go test -race $(UNIT_TEST_FLAGS) \
-   +       $(DOCKER_CMD) go test  $(UNIT_TEST_FLAGS) \
-             $(addprefix $(SC_PKG)/,$(TEST_DIRS)) $(UNIT_TEST_LOG_FLAGS)
-   
-   
-    test-integration: .init $(scBuildImageTarget) build
+   @@ -12,16 +12,23 @@
+
+    # See the License for the specific language governing permissions and
+    # limitations under the License.
+
+   -FROM golang:GO_VERSION
+   +FROM s390x/golang:GO_VERSION
+
+    # Install dep as root
+   -ENV DEP_VERSION=v0.4.1
+   -RUN curl -sSL -o /usr/local/bin/dep https://github.com/golang/dep/releases/download/$DEP_VERSION/dep-linux-amd64 && \
+   -    chmod +x /usr/local/bin/dep
+   +RUN go get -u -v github.com/golang/dep/cmd/dep && \
+   +       ln -s /go/bin/dep /usr/local/bin/dep
+
+    # Install etcd
+   -RUN curl -sSL https://github.com/coreos/etcd/releases/download/v3.1.10/etcd-v3.1.10-linux-amd64.tar.gz \
+   -    | tar -vxz -C /usr/local/bin --strip=1 etcd-v3.1.10-linux-amd64/etcd
+   +ENV ETCD_DATA_DIR=/data ETCD_UNSUPPORTED_ARCH=s390x
+   +RUN mkdir -p /src/github.com/coreos \
+   +    && cd /src/github.com/coreos \
+   +    && rm -rf etcd \
+   +    && git clone https://github.com/coreos/etcd \
+   +    && cd etcd \
+   +    && git checkout v3.1.10 \
+   +    && mkdir -p /data \
+   +    && ./build \
+   +    && cd bin && cp -rf etcd etcdctl /usr/bin/
+
+    # Install the golint, use this to check our source for niceness
+    RUN go get -u github.com/golang/lint/golint
+
+   @@ -32,7 +39,7 @@ ENV PATH=$PATH:/vlinker/bin
+
+   # Install the azure client, used to publish svcat binaries
+   ENV AZCLI_VERSION=2.0.25
+   -RUN apt-get update && apt-get install -y python-pip && \
+   +RUN apt-get update && apt-get install -y python-pip libpq-dev python-dev libxml2-dev libxslt1-dev libldap2-dev libsasl2-dev libffi-dev libssl-dev && \
+      rm -rf /var/lib/apt/lists/*
+   RUN pip install --disable-pip-version-check --no-cache-dir --upgrade cryptography azure-cli==${AZCLI_VERSION}
+
+
    ```
 
 * Build service-catalog
    ```
    cd $GOPATH/src/github.com/kubernetes-incubator/service-catalog
    make build ARCH=s390x
-   export PATH=$GOPATH/src/github.com/kubernetes-incubator/service-catalog/bin:$PATH
    ```		
    _**Note:** `make build ARCH=s390x` will build all executables and place them in the bin directory.These will allow you to build and test service-catalog components within a Docker container._
+   
+   
+* Build service-catalog client, svcat:
+   ```
+   cd $GOPATH/src/github.com/kubernetes-incubator/service-catalog
+   make svcat ARCH=s390x
+   export PATH=$GOPATH/src/github.com/kubernetes-incubator/service-catalog/bin/svcat:$PATH
+   ```		
+   _**Note:** `make svcat ARCH=s390x` will do the basic build of the service catalog._   
 
 #### Step 3: Testing (Optional)
       
 * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/Makefile`
 
    ```diff
-   @@ -248,7 +251,7 @@ test-unit-native: check-go
+   @@ -258,7 +258,7 @@ test-unit-native: check-go
    
     test-unit: .init build
            @echo Running tests:
@@ -103,7 +143,7 @@ Use the catalog chart to deploy the service-catalog into your cluster.
 
      * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/Makefile`
      ```diff
-	@@ -332,7 +332,6 @@ define build-and-tag # (service, image, mutable_image, prefix)
+	@@ -334,7 +334,6 @@ define build-and-tag # (service, image, mutable_image, prefix)
 		 
 			# -i.bak is required for cross-platform compat: https://stackoverflow.com/questions/5694228/sed-in-place-flag-that-works-both-on-mac-b
 	sd-and-linux
@@ -128,12 +168,12 @@ Use the catalog chart to deploy the service-catalog into your cluster.
      * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/charts/catalog/templates/apiserver-deployment.yaml`
 	 
      ```diff
-	@@ -92,7 +92,7 @@ spec:
+	@@ -96,7 +96,7 @@ spec:
 			   timeoutSeconds: 2
 		   {{- if and (eq .Values.apiserver.storage.type "etcd") .Values.apiserver.storage.etcd.useEmbedded }}
 		   - name: etcd
 	-        image: quay.io/coreos/etcd:latest
-	+        image: gcr.io/google_containers/etcd-s390x:3.0.17
+	+        image: gcr.io/google_containers/etcd-s390x:3.1.11
 			 imagePullPolicy: Always
 			 resources:
 			   requests:
@@ -143,16 +183,15 @@ Use the catalog chart to deploy the service-catalog into your cluster.
      * Make changes to `$GOPATH/src/github.com/kubernetes-incubator/service-catalog/charts/catalog/values.yaml`
 
      ```diff
-    @@ -1,9 +1,9 @@
+    @@ -1,6 +1,6 @@
 	
 		# Default values for Service Catalog
 		# service-catalog image to use
-	-	image: quay.io/kubernetes-service-catalog/service-catalog:v0.1.9
-	+	image: service-catalog-s390x:canary
+	-	image: quay.io/kubernetes-service-catalog/service-catalog:v0.1.14
+	+	image: quay.io/kubernetes-service-catalog/service-catalog-s390x:v0.1.14
 		# imagePullPolicy for the service-catalog; valid values are "IfNotPresent",
 		# "Never", and "Always"
-	-	imagePullPolicy: Always
-	+	imagePullPolicy: Never
+		imagePullPolicy: Always
 		# determines whether the API server should be registered with the kube-aggregator
 		useAggregator: true
 		## If true, create & use RBAC resources
