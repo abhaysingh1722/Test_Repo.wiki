@@ -1,8 +1,8 @@
 # Kubernetes-Cluster
 
 The instructions provided below specify the steps to setup  Kubernetes version v1.13.2 on Linux on IBM Z for the following distributions _**only for our reference**_:
-* RHEL 7.4, 7.5, 7.6
-* SLES 12 SP3, 15
+* RHEL 7.5, 7.6, 7.7
+* SLES 12 SP4, 15, 15 SP1
 * Ubuntu 16.04, 18.04
 
 _**General Notes:**_
@@ -22,7 +22,7 @@ systemctl enable docker.service
 export SOURCE_ROOT=/<source_root>/
 ```
 
-*	RHEL (7.4, 7.5 and 7.6)
+*	RHEL (7.5, 7.6, 7.7)
 	```bash
 	cat <<EOF > /etc/yum.repos.d/kubernetes.repo
 	[kubernetes]
@@ -43,7 +43,7 @@ export SOURCE_ROOT=/<source_root>/
 	systemctl enable --now kubelet
 	```
   
-*	SLES (12 SP3, 15)
+*	SLES (12 SP4, 15, 15 SP1)
 	```bash
 	sudo zypper install curl git gcc gcc-c++ which iptables make wget 
 	```
@@ -136,7 +136,7 @@ export SOURCE_ROOT=/<source_root>/
 
 *	Ubuntu (16.04, 18.04)
 	```bash
-	apt-get update && apt-get install -y apt-transport-https curl
+	apt-get update && apt-get install -y apt-transport-https curl firewalld
 	curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | apt-key add -
 	echo "deb https://apt.kubernetes.io/ kubernetes-xenial main" | sudo tee -a /etc/apt/sources.list.d/kubernetes.list
 	apt-get update
@@ -168,7 +168,7 @@ sudo chown $(id -u):$(id -g) $HOME/.kube/config
 
 * Installing a pod network (flannel)
 ```bash
-kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/a70459be0084506e4ec919aa1c114638878db11b/Documentation/kube-flannel.yml
+kubectl apply -f https://raw.githubusercontent.com/coreos/flannel/2140ac876ef134e0ed5af15c65e414cf26827915/Documentation/kube-flannel.yml
 ```
 
 You can confirm that it is working by checking that the coredns pod is Running in the output of `kubectl get pods --all-namespaces`
