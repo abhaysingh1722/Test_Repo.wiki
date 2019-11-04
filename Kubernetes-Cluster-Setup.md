@@ -69,7 +69,7 @@ export SOURCE_ROOT=/<source_root>/
 		export PATH=$GOPATH/kubernetes/server/bin/:$PATH
 		```
 
-	*	Install etcd  (Copied off of current etcd [recipe](https://github.com/linux-on-ibm-z/docs/wiki/Building-etcd))  
+	*	Install etcd  (etcd [instructions](https://github.com/linux-on-ibm-z/docs/wiki/Building-etcd))  
 		Make sure etcd binary is available in `PATH` environment variable.
 		```
 		wget -q https://raw.githubusercontent.com/linux-on-ibm-z/scripts/master/etcd/build_etcd.sh
