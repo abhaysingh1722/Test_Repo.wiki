@@ -48,7 +48,7 @@ export SOURCE_ROOT=/<source_root>/
 	sudo zypper install curl git gcc gcc-c++ which iptables make wget 
 	```
 	
-	* 	Install Go (Copied off of current Go [recipe](https://github.com/linux-on-ibm-z/docs/wiki/Building-Go))
+	* 	Install Go (Go [Instructions](https://github.com/linux-on-ibm-z/docs/wiki/Building-Go))
 		```bash
 		wget -q https://raw.githubusercontent.com/linux-on-ibm-z/scripts/master/Go/build_go.sh
 		bash build_go.sh
